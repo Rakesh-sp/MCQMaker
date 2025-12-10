@@ -1,0 +1,310 @@
+
+
+
+ :root{
+      --accent:#4f46e5;
+      --accent-soft:rgba(79,70,229,.08);
+      --muted:#6b7280;
+    }
+    body{
+      background: #ffffff;
+      color:#111827;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    .appbar{
+      height:64px;
+      background:#ffffff;
+      border-bottom:1px solid #e6e6e6;
+      display:flex;
+      align-items:center;
+      padding:0 1rem;
+      position:sticky;
+      top:0;
+      z-index:1030;
+      box-shadow:0 8px 25px rgba(15,23,42,.05);
+    }
+    .brand{
+      font-weight:600;
+      color:var(--accent);
+      letter-spacing:.02em;
+    }
+    .card{
+      border-radius:1rem;
+      border:0;
+      box-shadow:0 16px 30px rgba(15,23,42,.05);
+      background: #f2efed;
+    }
+    .card-ghost{
+      background:transparent;
+      border:1px dashed #e5e7eb;
+    }
+    .option-item input[type="text"]{min-width:0;}
+    .correct-badge{cursor:pointer}
+    .question-list .list-group-item{
+      background:#fff;
+      border-radius:.75rem;
+      margin-bottom:.5rem;
+    }
+    .preview-area{
+      min-height:220px;
+      background:#fff;
+      border-radius:.75rem;
+      padding:1rem;
+      border:1px solid #e6e6e6;
+    }
+    .stat-chip{
+      padding:.35rem .65rem;
+      border-radius:999px;
+      background:var(--accent-soft);
+      color:var(--accent);
+      font-size:.75rem;
+      font-weight:500;
+      display:inline-flex;
+      align-items:center;
+      gap:.25rem;
+    }
+    .stat-chip i{
+      font-size:.8rem;
+    }
+
+    /* Custom app popup styles */
+    .app-modal-content{
+      border-radius:1rem;
+      border:0;
+      box-shadow:0 18px 45px rgba(15,23,42,.25);
+    }
+    .app-modal-header{
+      border:0;
+      padding-bottom:.25rem;
+    }
+    .app-modal-body{
+      padding-top:0;
+    }
+    .app-modal-icon{
+      width:32px;
+      height:32px;
+      border-radius:999px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      font-size:1.1rem;
+    }
+    .app-modal-success .app-modal-icon{
+      background:rgba(34,197,94,.12);
+      color:#16a34a;
+    }
+    .app-modal-error .app-modal-icon{
+      background:rgba(248,113,113,.12);
+      color:#dc2626;
+    }
+    .app-modal-info .app-modal-icon{
+      background:rgba(59,130,246,.12);
+      color:#2563eb;
+    }
+    .app-modal-footer{
+      border:0;
+      padding-top:0;
+    }
+
+    .exam-pill{
+      border-radius:.75rem;
+      border:1px solid #e5e7eb;
+      padding: 13px.75rem;
+      margin-bottom:.5rem;
+      display:flex;
+      align-items:center;
+      gap:.5rem;
+      cursor:pointer;
+      background:#fff;
+      transition: all 0.2s ease-in-out;
+    }
+    .exam-pill:hover{
+      border-color:var(--accent);
+      box-shadow:0 8px 18px rgba(15,23,42,.06);
+    }
+
+    .exam-pill-title{
+      font-weight: 600;
+    }
+    .exam-pill-meta{
+      font-size:.75rem;
+      color:#6b7280;
+    }
+
+    .sub_heading{
+      font-size:1rem;
+      font-weight:600;
+      color:#111827;
+    }
+    .exam-pill.active {
+    border-color: #e5ffbc;
+    background: #f9fdf0;
+    box-shadow: 0 0 7px rgba(168, 204, 111, 0.6);
+}
+
+    .exam-pill.active .exam-pill-title{font-weight: 600;color: #567d00;}
+
+    .exam-pill.active .exam-pill-meta{color: #000;}
+
+
+
+button.exam-view {
+    background: #eefeff;
+    color: #6591c2;
+    border: 1px solid #b8cbcc;
+    /* font-weight: 600; */
+}
+button.applyExamSettings{
+    padding: 7px 0;
+    background: #447501;
+    display: inline-block;
+    width: auto;
+}
+
+
+    .hero-start-section {
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      background:
+        linear-gradient(rgba(20, 35, 60, 0.55), rgba(20, 35, 60, 0.55)),
+        url("bg.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    .hero-card {
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 1rem;
+      padding: 2rem 3rem;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      animation: slideUp 0.7s ease-out;
+    }
+
+    .hero-start-btn {
+      font-weight: 600;
+      padding: 0.8rem 2rem !important;
+      border-radius: 0.75rem;
+      font-size: 1.25rem;
+    }
+
+    .hero-start-btn:hover {
+      transform: scale(1.03);
+      transition: 0.2s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: scale(0.97); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes slideUp {
+      0% { transform: translateY(25px); opacity: 0; }
+      100% { transform: translateY(0px); opacity: 1; }
+    }
+
+.sub_heading{font-size: 18px;color: #67c1f1;}
+
+.create-new-btn{background: #0070ac;color: #fff;border: 0;padding: 11px 25px;font-weight: 600;}
+
+#mainSection .form-select{height: 42px;color: #848484;}
+
+.left_part .form-control{height: 42px;color: #848484;font-size: 13px;}
+
+button.exam-delete{
+
+}
+button#addSubject{
+background: #0d6efd;
+color: #fff;
+}
+
+.save_buttons{
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    /* border-top: 1px solid #cbcbcb; */
+    /* margin-top: 14px; */
+}
+
+.option_button{
+     padding-top: 6px;
+     /* border-top: 1px solid #dedede; */
+     align-items: center;
+     justify-content: space-between;
+     margin-top: 17px;
+}
+
+#mainSection .form-label{
+    margin-bottom: 3px;
+}
+
+.check_text{
+
+}
+
+.check_text {
+    color: #6f8f60 !important;
+    font-weight: normal;
+}
+
+.save_buttons button{
+    padding: 9px 18px;
+    font-size: 16px;
+}
+
+.Active_exam_badge{
+    background: #eef7db !important;
+    color: #517f16 !important;
+    font-weight: normal;
+    font-size: 13px;
+}
+.save_notes{
+    padding-top: 9px;
+    border-top: 1px solid #ddd;
+    margin-top: 25px;
+    margin-bottom: 10px;
+}
+
+.save_notes p {
+    font-size: 12px;
+    line-height: normal;
+    padding: 0 5%;
+    margin-bottom: 0;
+    color: #8b8585;
+}
+button.saveAndNew {
+    background: #5d6c73;
+    color: #fff;
+}
+
+ul.tips_note li{font-size: 12px;}
+
+.close_sub_btn{
+color: #607400;
+}
+button.viewExamQuestionsBtn{
+        display: block;
+    width: 100%;
+    padding: 11px 0;
+    font-size: 16px;
+
+}
+
+.header_left_card {
+    border: 1px solid #dbdbdb;
+    background: #003763;
+    padding: 12px;
+    border-radius: 8px;
+    box-shadow: 1px 1px 6px #dddddd;
+    color: #fff;
+}

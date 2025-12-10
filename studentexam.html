@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MCQ Maker Portal — Student Exam</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: #f5f7fb;
+    }
+    .appbar {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      padding-top: .5rem;
+      padding-bottom: .5rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: .03em;
+    }
+    .exam-list-item.active {
+      border-color: #0d6efd;
+      background: #e7f1ff;
+    }
+    .exam-list-item {
+      cursor: pointer;
+      transition: all .15s ease-in-out;
+    }
+    .exam-list-item:hover {
+      border-color: #cbd5f5;
+      background: #f3f6ff;
+    }
+    .question-palette button {
+      width: 36px;
+      height: 36px;
+      font-size: .8rem;
+      border-radius: 999px;
+      border-width: 1px;
+      margin: .15rem;
+    }
+    .qp-not-visited {
+      background: #ffffff;
+    }
+    .qp-current {
+      border-color: #0d6efd !important;
+      box-shadow: 0 0 0 1px #0d6efd33;
+    }
+    .qp-answered {
+      background: #d1fae5 !important;
+      border-color: #10b981 !important;
+    }
+    .qp-skipped {
+      background: #fef3c7 !important;
+      border-color: #f59e0b !important;
+    }
+    .timer-pill {
+      padding: .35rem .75rem;
+      border-radius: 999px;
+      background: #111827;
+      color: #f9fafb;
+      font-size: .8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: .25rem;
+    }
+    .timer-pill.timeout {
+      background: #b91c1c;
+    }
+    .score-pill {
+      padding: .35rem .75rem;
+      border-radius: 999px;
+      background: #ecfdf3;
+      color: #166534;
+      font-size: .8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: .25rem;
+    }
+    .question-card {
+      border-radius: 1rem;
+    }
+    .question-text {
+      font-size: 1.03rem;
+    }
+    .result-badge-correct {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .result-badge-wrong {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top Appbar -->
+<div class="appbar px-3">
+  <div class="d-flex w-100 align-items-center">
+    <div class="me-auto d-flex align-items-center gap-2">
+      <span class="brand">MCQ Maker</span>
+      <span class="small text-muted d-none d-md-inline">Student Exam</span>
+    </div>
+    <div class="d-flex gap-3 align-items-center small text-muted">
+      <div>
+        <span class="badge bg-light text-dark border">
+          <i class="bi bi-collection me-1"></i>
+          <span id="totalExamCount">0</span> exam(s)
+        </span>
+      </div>
+      <div id="topTimerWrap" class="d-none">
+        <span class="timer-pill" id="topTimer">
+          <i class="bi bi-alarm"></i><span id="topTimerText">00:00</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid p-3 p-md-4">
+  <div class="row g-3">
+    <!-- Left: exam list -->
+    <div class="col-md-4 col-lg-3">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="mb-0">Available exams</h6>
+            <a href="index.html" class="small text-decoration-none">
+              <i class="bi bi-arrow-left-circle me-1"></i>Admin
+            </a>
+          </div>
+          <div id="examList">
+            <!-- exam buttons -->
+          </div>
+          <hr>
+          <div class="small text-muted">
+            Exams are created &amp; managed from the admin dashboard.<br>
+            Select an exam to begin.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle: exam intro / question screen / result screen -->
+    <div class="col-md-8 col-lg-6">
+      <!-- Exam Intro -->
+      <div id="examIntroCard" class="card mb-3">
+        <div class="card-body">
+          <div id="noExamMsg" class="text-center text-muted small d-none">
+            No exams found. Please create exams from the admin dashboard.
+          </div>
+          <div id="introContent" class="d-none">
+            <h5 id="introExamName" class="mb-1"></h5>
+            <div class="small text-muted mb-3" id="introExamMeta"></div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Choose subject</label>
+              <select class="form-select form-select-sm" id="subjectFilterSelect">
+                <!-- subjects -->
+              </select>
+              <div class="form-text small">You can attempt all questions or a single subject.</div>
+            </div>
+
+            <div class="mb-3 small">
+              <div id="attemptInfo"></div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-primary btn-sm" id="startExamBtn">
+                <i class="bi bi-play-circle me-1"></i>Start exam
+              </button>
+              <button class="btn btn-outline-secondary btn-sm" id="viewLastResultBtn" disabled>
+                <i class="bi bi-clipboard-check me-1"></i>View last result
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Question Screen -->
+      <div id="examScreen" class="card question-card mb-3 d-none">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <div class="small text-muted" id="examTitleSmall"></div>
+              <div class="fw-semibold" id="examQuestionCounter"></div>
+            </div>
+            <div class="text-end">
+              <div id="timerWrap" class="mb-1 d-none">
+                <span class="timer-pill" id="timerPill">
+                  <i class="bi bi-alarm"></i>
+                  <span id="timerText">00:00</span>
+                </span>
+              </div>
+              <div class="small text-muted">
+                <span id="answeredCount">0</span>/<span id="totalQuestions">0</span> answered
+              </div>
+            </div>
+          </div>
+
+          <hr>
+
+          <div class="mb-3">
+            <div class="question-text mb-2" id="questionText"></div>
+            <div class="small text-muted mb-2" id="questionSubject"></div>
+          </div>
+
+          <div class="mb-3" id="optionsContainer">
+            <!-- options -->
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-secondary btn-sm" id="prevBtn">
+              <i class="bi bi-arrow-left"></i> Previous
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" id="skipBtn">
+              Skip
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" id="nextBtn">
+              Next <i class="bi bi-arrow-right"></i>
+            </button>
+            <button class="btn btn-danger btn-sm ms-auto" id="submitBtn">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Submit exam
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Screen -->
+      <div id="resultScreen" class="card mb-3 d-none">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Exam result</h5>
+            <span class="score-pill">
+              <i class="bi bi-bar-chart-line"></i>
+              <span id="resultScoreText">0/0</span>
+            </span>
+          </div>
+          <div class="small text-muted mb-3" id="resultMeta"></div>
+
+          <div class="mb-3">
+            <button class="btn btn-outline-primary btn-sm" id="toggleSolutionBtn">
+              <i class="bi bi-eye me-1"></i>View solution
+            </button>
+            <button class="btn btn-outline-success btn-sm" id="reattemptBtn">
+              <i class="bi bi-arrow-clockwise me-1"></i>Reattempt exam
+            </button>
+          </div>
+
+          <div id="solutionContainer" class="small d-none">
+            <!-- detailed solution -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: question palette & summary -->
+    <div class="col-lg-3 d-none d-lg-block">
+      <div class="card h-100">
+        <div class="card-body">
+          <h6 class="mb-2">Question palette</h6>
+          <div id="paletteContainer" class="question-palette mb-3">
+            <!-- palette buttons -->
+          </div>
+          <hr>
+          <div class="small text-muted">
+            <div class="mb-1">
+              <span class="badge qp-not-visited border me-1">&nbsp;&nbsp;</span>
+              Not visited
+            </div>
+            <div class="mb-1">
+              <span class="badge qp-answered border me-1">&nbsp;&nbsp;</span>
+              Answered
+            </div>
+            <div class="mb-1">
+              <span class="badge qp-skipped border me-1">&nbsp;&nbsp;</span>
+              Skipped
+            </div>
+            <div class="mb-1">
+              <span class="badge qp-current border me-1">&nbsp;&nbsp;</span>
+              Current
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title mb-0" id="confirmTitle">Confirm</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small" id="confirmBody">
+        Are you sure?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirmYesBtn">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+(function(){
+  // --------- ELEMENTS ----------
+  const examListEl = document.getElementById('examList');
+  const totalExamCountEl = document.getElementById('totalExamCount');
+
+  const examIntroCard = document.getElementById('examIntroCard');
+  const noExamMsg = document.getElementById('noExamMsg');
+  const introContent = document.getElementById('introContent');
+  const introExamName = document.getElementById('introExamName');
+  const introExamMeta = document.getElementById('introExamMeta');
+  const subjectFilterSelect = document.getElementById('subjectFilterSelect');
+  const attemptInfo = document.getElementById('attemptInfo');
+  const startExamBtn = document.getElementById('startExamBtn');
+  const viewLastResultBtn = document.getElementById('viewLastResultBtn');
+
+  const examScreen = document.getElementById('examScreen');
+  const examTitleSmall = document.getElementById('examTitleSmall');
+  const examQuestionCounter = document.getElementById('examQuestionCounter');
+  const timerWrap = document.getElementById('timerWrap');
+  const timerPill = document.getElementById('timerPill');
+  const timerText = document.getElementById('timerText');
+  const topTimerWrap = document.getElementById('topTimerWrap');
+  const topTimer = document.getElementById('topTimer');
+  const topTimerText = document.getElementById('topTimerText');
+  const questionTextEl = document.getElementById('questionText');
+  const questionSubjectEl = document.getElementById('questionSubject');
+  const optionsContainer = document.getElementById('optionsContainer');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const answeredCountEl = document.getElementById('answeredCount');
+  const totalQuestionsEl = document.getElementById('totalQuestions');
+
+  const resultScreen = document.getElementById('resultScreen');
+  const resultScoreText = document.getElementById('resultScoreText');
+  const resultMeta = document.getElementById('resultMeta');
+  const toggleSolutionBtn = document.getElementById('toggleSolutionBtn');
+  const reattemptBtn = document.getElementById('reattemptBtn');
+  const solutionContainer = document.getElementById('solutionContainer');
+
+  const paletteContainer = document.getElementById('paletteContainer');
+
+  const confirmModalEl = document.getElementById('confirmModal');
+  const confirmTitle = document.getElementById('confirmTitle');
+  const confirmBody = document.getElementById('confirmBody');
+  const confirmYesBtn = document.getElementById('confirmYesBtn');
+  const confirmModal = new bootstrap.Modal(confirmModalEl);
+  let confirmHandler = null;
+
+  // --------- STATE ----------
+  let adminState = {
+    exams: [],
+    activeExamId: null,
+    editingId: null
+  };
+
+  let attemptsState = {
+    attempts: [] // { examId, timestamp, score, total, percent, answers, subjectFilter, timeTakenSec }
+  };
+
+  let selectedExam = null;
+  let currentAttempt = null; // running attempt
+  let timerInterval = null;
+
+  // --------- UTIL ----------
+  function escapeHtml(s){
+    return (s || '')
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;');
+  }
+
+  function loadAdminState(){
+    try{
+      const json = localStorage.getItem('mcq_state_v2');
+      if(json) adminState = JSON.parse(json);
+    }catch(e){
+      console.warn('Failed to load admin state', e);
+    }
+  }
+
+  function loadAttempts(){
+    try{
+      const json = localStorage.getItem('mcq_student_attempts_v1');
+      if(json) attemptsState = JSON.parse(json);
+    }catch(e){
+      console.warn('Failed to load attempts', e);
+    }
+    if(!attemptsState || !Array.isArray(attemptsState.attempts)){
+      attemptsState = {attempts:[]};
+    }
+  }
+
+  function saveAttempts(){
+    localStorage.setItem('mcq_student_attempts_v1', JSON.stringify(attemptsState));
+  }
+
+  function getExamAttempts(examId){
+    return attemptsState.attempts.filter(a => a.examId === examId);
+  }
+
+  function formatTime(sec){
+    sec = Math.max(0, sec|0);
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+
+  function showConfirm(message, onYes, title){
+    confirmTitle.textContent = title || 'Confirm';
+    confirmBody.textContent = message || 'Are you sure?';
+    confirmHandler = onYes;
+    confirmModal.show();
+  }
+
+  confirmYesBtn.addEventListener('click', function(){
+    if(typeof confirmHandler === 'function') confirmHandler();
+    confirmHandler = null;
+    confirmModal.hide();
+  });
+
+  // --------- INIT & RENDER EXAMS ----------
+  function init(){
+    loadAdminState();
+    loadAttempts();
+    renderExamList();
+    bindUI();
+  }
+
+  function renderExamList(){
+    examListEl.innerHTML = '';
+    const exams = Array.isArray(adminState.exams) ? adminState.exams : [];
+    totalExamCountEl.textContent = exams.length.toString();
+
+    if(!exams.length){
+      noExamMsg.classList.remove('d-none');
+      introContent.classList.add('d-none');
+      return;
+    }
+
+    noExamMsg.classList.add('d-none');
+    introContent.classList.remove('d-none');
+
+    exams.forEach(exam=>{
+      const qCount = (exam.questions || []).length;
+      const div = document.createElement('div');
+      div.className = 'border rounded-3 p-2 mb-2 exam-list-item d-flex';
+      div.innerHTML = `
+        <div class="flex-grow-1">
+          <div class="fw-semibold small">${escapeHtml(exam.name || 'Untitled')}</div>
+          <div class="small text-muted">
+            ${qCount} question(s)${exam.time ? ' • '+exam.time+' min':''}
+          </div>
+        </div>
+        <div class="ms-2 d-flex align-items-center">
+          <i class="bi bi-chevron-right small text-muted"></i>
+        </div>
+      `;
+      div.addEventListener('click', ()=>{
+        setSelectedExam(exam);
+      });
+      examListEl.appendChild(div);
+    });
+
+    // auto-select first exam
+    if(!selectedExam && exams[0]){
+      setSelectedExam(exams[0]);
+    }
+  }
+
+  function setSelectedExam(exam){
+    selectedExam = exam;
+    // highlight
+    Array.from(examListEl.children).forEach((el, idx)=>{
+      el.classList.toggle('active', adminState.exams[idx] && adminState.exams[idx].id === exam.id);
+    });
+
+    updateIntroForExam();
+  }
+
+  function updateIntroForExam(){
+    if(!selectedExam){
+      introContent.classList.add('d-none');
+      return;
+    }
+    introContent.classList.remove('d-none');
+    introExamName.textContent = selectedExam.name || 'Untitled exam';
+
+    const qCount = (selectedExam.questions || []).length;
+    const timeTxt = selectedExam.time ? selectedExam.time + ' min' : 'No time limit';
+    const allowRe = selectedExam.allowReattempts ? 'Yes' : 'No';
+    introExamMeta.textContent = `${qCount} question(s) • ${timeTxt} • Reattempt: ${allowRe}`;
+
+    // populate subjects
+    subjectFilterSelect.innerHTML = '';
+    const optAll = document.createElement('option');
+    optAll.value = '';
+    optAll.textContent = 'All subjects';
+    subjectFilterSelect.appendChild(optAll);
+
+    (selectedExam.subjects || []).forEach(s=>{
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = s;
+      subjectFilterSelect.appendChild(opt);
+    });
+
+    // attempts info
+    const attempts = getExamAttempts(selectedExam.id);
+    if(!attempts.length){
+      attemptInfo.innerHTML = `<span class="text-success">No previous attempts.</span>`;
+      viewLastResultBtn.disabled = true;
+    }else{
+      const last = attempts[attempts.length-1];
+      attemptInfo.innerHTML =
+        `Last attempt: <strong>${last.score}/${last.total}</strong> (${last.percent.toFixed(1)}%) on `+
+        `${new Date(last.timestamp).toLocaleString()}.`;
+      viewLastResultBtn.disabled = false;
+    }
+
+    // handle reattempt availability
+    const re = !!selectedExam.allowReattempts;
+    startExamBtn.disabled = (!re && attempts.length > 0);
+    if(!re && attempts.length > 0){
+      attemptInfo.innerHTML +=
+        `<br><span class="text-danger">Reattempt is disabled for this exam by admin.</span>`;
+    }
+  }
+
+  // --------- ATTEMPT / EXAM LOGIC ----------
+  function buildQuestionSet(){
+    if(!selectedExam) return [];
+    const all = Array.isArray(selectedExam.questions) ? selectedExam.questions.slice() : [];
+    const subj = subjectFilterSelect.value;
+    if(!subj) return all;
+    return all.filter(q => (q.subject || '') === subj);
+  }
+
+  function startExam(){
+    const questions = buildQuestionSet();
+    if(!questions.length){
+      alert('No questions available for this selection.');
+      return;
+    }
+
+    currentAttempt = {
+      examId: selectedExam.id,
+      examName: selectedExam.name || 'Untitled exam',
+      subjectFilter: subjectFilterSelect.value || '',
+      questions: questions,
+      answers: {},      // questionId -> optionIndex
+      visited: {},      // questionId -> true
+      currentIndex: 0,
+      remainingSec: selectedExam.time ? selectedExam.time * 60 : null,
+      startedAt: Date.now(),
+      completed: false
+    };
+
+    // switch to exam screen
+    examScreen.classList.remove('d-none');
+    resultScreen.classList.add('d-none');
+    examTitleSmall.textContent = currentAttempt.examName +
+      (currentAttempt.subjectFilter ? ' — ' + currentAttempt.subjectFilter : '');
+    totalQuestionsEl.textContent = questions.length.toString();
+
+    renderQuestion();
+    renderPalette();
+    updateAnsweredCount();
+    setupTimer();
+  }
+
+  function renderQuestion(){
+    if(!currentAttempt) return;
+    const idx = currentAttempt.currentIndex;
+    const q = currentAttempt.questions[idx];
+    if(!q) return;
+
+    examQuestionCounter.textContent =
+      `Question ${idx+1} of ${currentAttempt.questions.length}`;
+    questionTextEl.innerHTML = escapeHtml(q.text || '');
+    questionSubjectEl.textContent = q.subject ? 'Subject: ' + q.subject : '';
+
+    optionsContainer.innerHTML = '';
+    const selectedIdx = currentAttempt.answers[q.id];
+
+    (q.options || []).forEach((opt, i)=>{
+      const id = 'opt_' + idx + '_' + i;
+      const div = document.createElement('div');
+      div.className = 'form-check mb-2';
+      div.innerHTML = `
+        <input class="form-check-input" type="radio" name="qOptions" id="${id}">
+        <label class="form-check-label" for="${id}">
+          ${escapeHtml(opt.text || '')}
+        </label>
+      `;
+      const input = div.querySelector('input');
+      if(selectedIdx === i) input.checked = true;
+      input.addEventListener('change', ()=>{
+        currentAttempt.answers[q.id] = i;
+        updateAnsweredCount();
+        renderPalette();
+      });
+      optionsContainer.appendChild(div);
+    });
+
+    // mark visited
+    currentAttempt.visited[q.id] = true;
+    renderPalette();
+
+    // button state
+    prevBtn.disabled = (idx === 0);
+    nextBtn.disabled = (idx === currentAttempt.questions.length - 1);
+  }
+
+  function goNext(){
+    if(!currentAttempt) return;
+    if(currentAttempt.currentIndex < currentAttempt.questions.length - 1){
+      currentAttempt.currentIndex++;
+      renderQuestion();
+    }
+  }
+
+  function goPrev(){
+    if(!currentAttempt) return;
+    if(currentAttempt.currentIndex > 0){
+      currentAttempt.currentIndex--;
+      renderQuestion();
+    }
+  }
+
+  function skipQuestion(){
+    if(!currentAttempt) return;
+    const q = currentAttempt.questions[currentAttempt.currentIndex];
+    if(q){
+      // mark visited, but DO NOT set answer
+      currentAttempt.visited[q.id] = true;
+    }
+    if(currentAttempt.currentIndex < currentAttempt.questions.length - 1){
+      currentAttempt.currentIndex++;
+      renderQuestion();
+    } else {
+      // last question → just refresh palette
+      renderPalette();
+    }
+  }
+
+  function updateAnsweredCount(){
+    if(!currentAttempt) return;
+    let answered = 0;
+    currentAttempt.questions.forEach(q=>{
+      if(typeof currentAttempt.answers[q.id] === 'number') answered++;
+    });
+    answeredCountEl.textContent = answered.toString();
+  }
+
+  function renderPalette(){
+    if(!currentAttempt) return;
+    paletteContainer.innerHTML = '';
+
+    currentAttempt.questions.forEach((q, idx)=>{
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm border qp-not-visited';
+      btn.textContent = idx+1;
+
+      const id = q.id;
+      const answered = (typeof currentAttempt.answers[id] === 'number');
+      const visited = !!currentAttempt.visited[id];
+      const isCurrent = (idx === currentAttempt.currentIndex);
+
+      if(answered){
+        btn.classList.remove('qp-not-visited');
+        btn.classList.add('qp-answered');
+      }else if(visited){
+        btn.classList.remove('qp-not-visited');
+        btn.classList.add('qp-skipped');
+      }
+
+      if(isCurrent){
+        btn.classList.add('qp-current');
+      }
+
+      btn.addEventListener('click', ()=>{
+        currentAttempt.currentIndex = idx;
+        renderQuestion();
+      });
+
+      paletteContainer.appendChild(btn);
+    });
+  }
+
+  // --------- TIMER ----------
+  function setupTimer(){
+    clearTimer();
+
+    if(!currentAttempt) return;
+
+    if(currentAttempt.remainingSec == null){
+      timerWrap.classList.add('d-none');
+      topTimerWrap.classList.add('d-none');
+      return;
+    }
+
+    timerWrap.classList.remove('d-none');
+    topTimerWrap.classList.remove('d-none');
+    updateTimerUI();
+
+    timerInterval = setInterval(()=>{
+      if(!currentAttempt) return;
+      currentAttempt.remainingSec--;
+      if(currentAttempt.remainingSec <= 0){
+        currentAttempt.remainingSec = 0;
+        updateTimerUI(true);
+        clearTimer();
+        autoSubmitFromTimer();
+      }else{
+        updateTimerUI();
+      }
+    }, 1000);
+  }
+
+  function clearTimer(){
+    if(timerInterval){
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function updateTimerUI(timeout){
+    if(!currentAttempt || currentAttempt.remainingSec == null) return;
+    const txt = formatTime(currentAttempt.remainingSec);
+    timerText.textContent = txt;
+    topTimerText.textContent = txt;
+
+    if(timeout){
+      timerPill.classList.add('timeout');
+      topTimer.classList.add('timeout');
+    }else{
+      timerPill.classList.remove('timeout');
+      topTimer.classList.remove('timeout');
+    }
+  }
+
+  function autoSubmitFromTimer(){
+    if(!currentAttempt || currentAttempt.completed) return;
+    showConfirm('Time is over. Your exam will be submitted automatically.', ()=>{
+      submitExam(true);
+    }, 'Time over');
+  }
+
+  // --------- SUBMIT / SCORE / RESULT ----------
+  function submitExam(isAuto){
+    if(!currentAttempt) return;
+    currentAttempt.completed = true;
+    clearTimer();
+
+    const questions = currentAttempt.questions;
+    let correct = 0;
+
+    questions.forEach(q=>{
+      const chosen = currentAttempt.answers[q.id];
+      const opts = q.options || [];
+      if(typeof chosen === 'number' && opts[chosen] && !!opts[chosen].correct){
+        correct++;
+      }
+    });
+
+    const total = questions.length;
+    const percent = total ? (correct / total * 100) : 0;
+    const timeTakenSec = selectedExam.time
+      ? (selectedExam.time * 60 - (currentAttempt.remainingSec || 0))
+      : null;
+
+    // save attempt
+    const attemptRecord = {
+      examId: currentAttempt.examId,
+      examName: currentAttempt.examName,
+      subjectFilter: currentAttempt.subjectFilter,
+      timestamp: Date.now(),
+      score: correct,
+      total: total,
+      percent: percent,
+      answers: currentAttempt.answers,
+      timeTakenSec: timeTakenSec
+    };
+    attemptsState.attempts.push(attemptRecord);
+    saveAttempts();
+
+    showResult(attemptRecord);
+    updateIntroForExam(); // refresh intro / attempts info
+  }
+
+  function showResult(rec){
+    examScreen.classList.add('d-none');
+    resultScreen.classList.remove('d-none');
+
+    resultScoreText.textContent = `${rec.score}/${rec.total}`;
+    const timeText = rec.timeTakenSec != null
+      ? `Time taken: ${formatTime(rec.timeTakenSec)}`
+      : 'Time taken: N/A';
+
+    const subjTxt = rec.subjectFilter ? `Subject: ${rec.subjectFilter} • ` : '';
+
+    resultMeta.textContent =
+      `${rec.examName || 'Exam'} • ${subjTxt}`+
+      `Score: ${rec.percent.toFixed(1)}% • `+
+      timeText;
+
+    // handle reattempt button
+    const allowRe = !!selectedExam.allowReattempts;
+    reattemptBtn.disabled = !allowRe;
+    if(!allowRe){
+      reattemptBtn.title = 'Reattempt disabled by admin.';
+    }else{
+      reattemptBtn.title = '';
+    }
+
+    // build solution
+    buildSolutionView(rec);
+    solutionContainer.classList.add('d-none');
+  }
+
+  function buildSolutionView(rec){
+    const questions = currentAttempt ? currentAttempt.questions : buildQuestionSet();
+    const answers = rec.answers || {};
+    solutionContainer.innerHTML = '';
+
+    if(!questions.length){
+      solutionContainer.innerHTML = '<div class="text-muted small">No questions.</div>';
+      return;
+    }
+
+    const letters = ['A','B','C','D','E','F','G','H'];
+
+    questions.forEach((q, idx)=>{
+      const chosen = answers[q.id];
+      const opts = q.options || [];
+      const isCorrect =
+        typeof chosen === 'number' &&
+        opts[chosen] &&
+        !!opts[chosen].correct;
+
+      const card = document.createElement('div');
+      card.className = 'border rounded-3 p-2 mb-2';
+
+      let headerHtml = `<div class="d-flex justify-content-between align-items-center mb-1">
+        <div class="small fw-semibold">${idx+1}. ${escapeHtml(q.text || '')}</div>
+        <div class="small">`;
+
+      if(isCorrect){
+        headerHtml += `<span class="badge result-badge-correct">Correct</span>`;
+      }else if(typeof chosen === 'number'){
+        headerHtml += `<span class="badge result-badge-wrong">Wrong</span>`;
+      }else{
+        headerHtml += `<span class="badge bg-light text-muted border">Not answered</span>`;
+      }
+      headerHtml += `</div></div>`;
+      card.innerHTML = headerHtml;
+
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'small text-muted mb-1';
+      metaDiv.textContent = q.subject ? 'Subject: ' + q.subject : '';
+      card.appendChild(metaDiv);
+
+      const listDiv = document.createElement('div');
+      listDiv.className = 'small';
+
+      opts.forEach((o, i)=>{
+        const row = document.createElement('div');
+        const isChosen = (chosen === i);
+        const isOptCorrect = !!o.correct;
+
+        row.innerHTML =
+          `<strong>${letters[i] || String.fromCharCode(65+i)}.</strong> ${escapeHtml(o.text || '')}`;
+
+        if(isOptCorrect){
+          row.innerHTML += ' <span class="badge bg-success ms-1">Correct</span>';
+        }
+        if(isChosen){
+          row.innerHTML += ' <span class="badge bg-primary ms-1">Your answer</span>';
+        }
+
+        listDiv.appendChild(row);
+      });
+
+      card.appendChild(listDiv);
+      solutionContainer.appendChild(card);
+    });
+  }
+
+  function showLastResult(){
+    if(!selectedExam) return;
+    const attempts = getExamAttempts(selectedExam.id);
+    if(!attempts.length) return;
+    const last = attempts[attempts.length-1];
+
+    // Rebuild question set to use for solution
+    const allQs = Array.isArray(selectedExam.questions) ? selectedExam.questions : [];
+    const filtered = last.subjectFilter
+      ? allQs.filter(q => (q.subject || '') === last.subjectFilter)
+      : allQs;
+
+    // Set temporary "currentAttempt" for solution building
+    currentAttempt = {
+      examId: last.examId,
+      examName: last.examName,
+      subjectFilter: last.subjectFilter,
+      questions: filtered,
+      answers: last.answers || {}
+    };
+
+    showResult(last);
+  }
+
+  function reattemptExam(){
+    if(!selectedExam) return;
+    if(!selectedExam.allowReattempts){
+      alert('Reattempt is disabled by admin for this exam.');
+      return;
+    }
+    resultScreen.classList.add('d-none');
+    startExam();
+  }
+
+  // --------- BIND UI ----------
+  function bindUI(){
+    startExamBtn.addEventListener('click', ()=>{
+      if(!selectedExam) return;
+      startExam();
+    });
+
+    viewLastResultBtn.addEventListener('click', ()=>{
+      showLastResult();
+    });
+
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+    skipBtn.addEventListener('click', skipQuestion);
+
+    submitBtn.addEventListener('click', ()=>{
+      if(!currentAttempt) return;
+      showConfirm('Are you sure you want to submit the exam?', ()=>{
+        submitExam(false);
+      }, 'Submit exam');
+    });
+
+    toggleSolutionBtn.addEventListener('click', ()=>{
+      solutionContainer.classList.toggle('d-none');
+    });
+
+    reattemptBtn.addEventListener('click', reattemptExam);
+  }
+
+  // --------- START ----------
+  init();
+})();
+</script>
+
+</body>
+</html>

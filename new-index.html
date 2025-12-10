@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MCQ Creator — Admin Portal</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    /* Custom professional styling */
+    :root{ --accent:#0d6efd; --muted:#6c757d; --card:#fff; --bg:#f6f8fb; --glass: rgba(255,255,255,0.7); }
+    body{ background: linear-gradient(180deg,#eef3fb 0%, #f8fbff 100%); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    .app-container{ max-width:1200px; margin:28px auto; }
+    .card-quiet{ background:var(--card); border: none; border-radius:12px; box-shadow: 0 6px 20px rgba(20,40,80,0.06); }
+    .panel-header{ display:flex; align-items:center; gap:12px; }
+    .muted-small{ color:var(--muted); font-size:.9rem; }
+    .subject-pill{ cursor:pointer; }
+    .preview-card{ border-radius:12px; padding:18px; background: linear-gradient(180deg, rgba(13,110,253,0.03), rgba(13,110,253,0.01)); }
+    .option-input{ display:flex; gap:8px; align-items:center; }
+    .small-muted{ color:#7a7f85; font-size:.85rem; }
+    .btn-accent{ background:var(--accent); color:white; border-color:var(--accent); }
+    .btn-accent:focus{ box-shadow:0 0 0 0.2rem rgba(13,110,253,0.2); }
+    .limit-note{ font-size:.85rem; color:#444; }
+    .category-list .badge{ margin-right:8px; margin-bottom:8px; }
+    .q-list-item{ border-left:4px solid transparent; }
+    .q-list-item.active{ border-left-color:var(--accent); background: #fbfdff; }
+    .form-floating textarea{ height:110px; }
+    .nav-pill{ border-radius:8px; }
+    .exam-name-input{ max-width:420px; }
+    footer { text-align:center; color:var(--muted); margin-top:18px; }
+    @media (max-width:991px){ .preview-card{ margin-top:18px; } }
+    .option-actions{ display:flex; gap:6px; }
+    .subject-filter{ gap:6px; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h3 class="mb-0">MCQ Creator Portal</h3>
+        <div class="muted-small">Create exams, questions, categories — saved to localStorage</div>
+      </div>
+      <div>
+        <button id="exportBtn" class="btn btn-outline-secondary me-2"><i class="bi bi-download"></i> Export JSON</button>
+        <button id="importBtn" class="btn btn-outline-primary"><i class="bi bi-upload"></i> Import JSON</button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- LEFT: Creator Form -->
+      <div class="col-lg-7">
+        <div class="card-quiet p-4">
+          <div class="panel-header mb-3">
+            <div class="me-2">
+              <h5 class="mb-0">Create / Edit Question</h5>
+              <small class="muted-small">Build a question with options and set the correct answer</small>
+            </div>
+            <div class="ms-auto">
+              <span class="limit-note">Questions Created: <strong id="createdCount">0</strong> / 150</span>
+            </div>
+          </div>
+
+          <!-- Exam Name control (button -> input) -->
+          <div class="mb-3 d-flex align-items-start">
+            <div id="examNameWrap" class="d-flex flex-column w-100">
+              <label class="form-label">Exam</label>
+              <div class="d-flex align-items-center gap-2">
+                <button id="createExamBtn" class="btn btn-outline-primary" aria-pressed="false">Create MCQ questions</button>
+                <div id="examNameDisplay" class="ms-2 fw-semibold"></div>
+              </div>
+              <div id="examNameInputWrap" style="display:none; margin-top:8px;">
+                <div class="input-group exam-name-input">
+                  <input id="examNameInput" class="form-control" placeholder="please create exam name or type">
+                  <button id="examNameSaveBtn" class="btn btn-primary">Submit</button>
+                  <button id="examNameCancelBtn" class="btn btn-outline-secondary">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Exam Settings -->
+          <div class="mb-3">
+            <div class="row g-2 align-items-center">
+              <div class="col-sm-6">
+                <label class="form-label">Select Subject</label>
+                <select id="subjectSelect" class="form-select"><option value="">-- Select subject --</option></select>
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label">Exam Time (minutes)</label>
+                <input id="examTime" type="number" min="1" class="form-control" placeholder="60">
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label">Allow Reattempts</label>
+                <select id="allowReattempts" class="form-select">
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category management -->
+          <div class="mb-3">
+            <div class="d-flex align-items-center mb-2">
+              <strong>Subjects / Categories</strong>
+              <small class="ms-3 muted-small">Manage subjects used for questions</small>
+              <button id="newCategoryBtn" class="btn btn-sm btn-outline-primary ms-auto">+ Add Subject</button>
+            </div>
+            <div id="categoryWrap" class="category-list d-flex subject-filter"></div>
+          </div>
+
+          <hr>
+
+          <!-- Question Form -->
+          <div>
+            <div class="mb-2 d-flex justify-content-between">
+              <strong>Question</strong>
+              <div class="small-muted">Mark correct option and add up to 6 options</div>
+            </div>
+            <div class="mb-3">
+              <div class="form-floating">
+                <textarea id="questionText" class="form-control" placeholder="Type question here..."></textarea>
+                <label>Question text</label>
+              </div>
+            </div>
+
+            <div id="optionsArea" class="mb-2">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Options</strong>
+                <small class="muted-small">Mark the correct option with radio</small>
+              </div>
+
+              <div id="optionsList" class="mb-2"></div>
+              <div class="d-flex gap-2">
+                <button id="addOptionBtn" class="btn btn-sm btn-outline-success"><i class="bi bi-plus"></i> Add Option</button>
+                <button id="resetFormBtn" class="btn btn-sm btn-outline-secondary">Reset</button>
+                <button id="autoFillBtn" class="btn btn-sm btn-outline-info">Auto-Fill Options</button>
+              </div>
+            </div>
+
+            <div class="mt-3 d-flex gap-2">
+              <button id="saveQuestionBtn" class="btn btn-accent"><i class="bi bi-save"></i> Save Question</button>
+              <button id="saveAllBtn" class="btn btn-outline-primary">Save All to Storage</button>
+              <button id="clearAllBtn" class="btn btn-outline-danger ms-auto">Clear All Data</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Previously created questions list -->
+        <div class="card-quiet mt-4 p-3">
+          <div class="d-flex align-items-center mb-2">
+            <strong>Created Questions</strong>
+            <small class="ms-3 muted-small">Click to edit in modal or filter by subject</small>
+            <div class="ms-auto d-flex align-items-center gap-2">
+              <label class="small-muted mb-0">Filter</label>
+              <select id="filterSubject" class="form-select form-select-sm" style="width:220px;"></select>
+            </div>
+          </div>
+          <div id="questionsList" class="list-group" style="max-height:520px; overflow:auto;"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Live Preview -->
+      <div class="col-lg-5">
+        <div class="card-quiet p-3 preview-card">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h5 class="mb-0">Live Preview</h5>
+              <div class="small-muted">How the question will look to students</div>
+            </div>
+            <div>
+              <div id="previewCountWrap" class="text-end" style="display:none;">
+                <div class="small-muted">You have created</div>
+                <div style="font-size:22px; font-weight:700;" id="createdCountBig">0</div>
+                <div class="small-muted">MCQs</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="previewArea" class="border rounded p-3 bg-white" style="min-height:210px;">
+            <!-- preview inserted via JS -->
+            <div class="text-muted">No question yet — start typing to preview live.</div>
+          </div>
+
+          <div class="mt-3 d-flex align-items-center">
+            <button id="viewEditBtn" class="btn btn-outline-primary me-2" style="display:none;"><i class="bi bi-eye"></i> View &amp; Edit</button>
+            <div class="small-muted">Created questions will appear here for review</div>
+          </div>
+        </div>
+
+        <!-- Tips & Export -->
+        <div class="card-quiet mt-4 p-3">
+          <h6>Notes</h6>
+          <ul class="small-muted">
+            <li>Max 150 questions across all subjects.</li>
+            <li>Each question supports up to 6 options.</li>
+            <li>Set exam duration — passed automatically to student portal.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mt-4">
+      <small>MCQ Portal • Admin Creator — Saved in your browser's localStorage</small>
+    </footer>
+  </div>
+
+  <!-- Modals -->
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Question</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label">Subject</label>
+            <select id="editSubject" class="form-select mb-2"></select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Question</label>
+            <textarea id="editQuestionText" class="form-control" rows="3"></textarea>
+          </div>
+          <div id="editOptionsWrap"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="deleteQuestionBtn" class="btn btn-outline-danger me-auto">Delete Question</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button id="saveEditBtn" class="btn btn-primary">Save changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category modal -->
+  <div class="modal fade" id="categoryModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add Subject</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label">Subject name</label>
+          <input id="newCategoryName" class="form-control" placeholder="E.g. Physics, Maths">
+        </div>
+        <div class="modal-footer">
+          <button id="saveCategoryBtn" class="btn btn-primary">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content p-3">
+        <h5>Import MCQ JSON</h5>
+        <p class="small-muted">Paste previously exported JSON here</p>
+        <textarea id="importJson" class="form-control" rows="8"></textarea>
+        <div class="mt-2 text-end">
+          <button id="doImportBtn" class="btn btn-primary mt-2">Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap + JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /*****************************************************************
+     * MCQ Creator JS (updated to user's requested features)
+     *****************************************************************/
+
+    // Helpers
+    const uid = () => 'id_' + Math.random().toString(36).slice(2, 9);
+    const LS_KEY = 'mcq_portal_data_v2';
+    const MAX_Q = 150;
+    const MAX_OPTIONS = 6;
+
+    // bootstrap modal instances
+    let editModalInstance;
+
+    // load/save
+    function loadData(){
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return { exam: null, subjects: [], questions: [], settings: { examTimeMinutes: 60, allowReattempts: true } };
+      try { return JSON.parse(raw); } catch(e){ console.warn('Invalid JSON, resetting'); return { exam: null, subjects: [], questions: [], settings: { examTimeMinutes: 60, allowReattempts: true } }; }
+    }
+    function saveData(d){ localStorage.setItem(LS_KEY, JSON.stringify(d)); renderAll(); }
+
+    // elements
+    const createExamBtn = document.getElementById('createExamBtn');
+    const examNameInputWrap = document.getElementById('examNameInputWrap');
+    const examNameInput = document.getElementById('examNameInput');
+    const examNameSaveBtn = document.getElementById('examNameSaveBtn');
+    const examNameCancelBtn = document.getElementById('examNameCancelBtn');
+    const examNameDisplay = document.getElementById('examNameDisplay');
+
+    const subjectSelect = document.getElementById('subjectSelect');
+    const examTimeInp = document.getElementById('examTime');
+    const allowReattemptsSel = document.getElementById('allowReattempts');
+    const newCategoryBtn = document.getElementById('newCategoryBtn');
+    const categoryWrap = document.getElementById('categoryWrap');
+    const optionsList = document.getElementById('optionsList');
+    const addOptionBtn = document.getElementById('addOptionBtn');
+    const questionText = document.getElementById('questionText');
+    const saveQuestionBtn = document.getElementById('saveQuestionBtn');
+    const saveAllBtn = document.getElementById('saveAllBtn');
+    const resetFormBtn = document.getElementById('resetFormBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const questionsList = document.getElementById('questionsList');
+    const previewArea = document.getElementById('previewArea');
+    const previewCountWrap = document.getElementById('previewCountWrap');
+    const viewEditBtn = document.getElementById('viewEditBtn');
+    const createdCount = document.getElementById('createdCount');
+    const createdCountBig = document.getElementById('createdCountBig');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const filterSubject = document.getElementById('filterSubject');
+    const autoFillBtn = document.getElementById('autoFillBtn');
+
+    // state
+    let data = loadData();
+    let currentOptions = [];
+    let currentCorrect = null;
+    let editingQuestionId = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      editModalInstance = new bootstrap.Modal(document.getElementById('editModal'));
+
+      // initialize settings
+      if(data.settings?.examTimeMinutes) examTimeInp.value = data.settings.examTimeMinutes;
+      if(typeof data.settings?.allowReattempts !== 'undefined') allowReattemptsSel.value = (data.settings.allowReattempts ? 'true' : 'false');
+
+      // ensure at least one subject
+      if(!data.subjects || !data.subjects.length){ data.subjects = [{ id: uid(), name: 'General' }]; saveData(data); }
+
+      renderAll();
+      attachEvents();
+      resetForm();
+    });
+
+    function attachEvents(){
+      createExamBtn.addEventListener('click', ()=>{ examNameInputWrap.style.display = 'block'; examNameInput.focus(); });
+      examNameCancelBtn.addEventListener('click', ()=>{ examNameInputWrap.style.display='none'; examNameInput.value=''; });
+      examNameSaveBtn.addEventListener('click', ()=>{
+        const v = examNameInput.value.trim();
+        if(!v) return alert('Please enter exam name');
+        data.exam = { id: data.exam?.id || uid(), name: v };
+        saveData(data);
+        examNameInputWrap.style.display='none';
+        examNameInput.value='';
+      });
+
+      addOptionBtn.addEventListener('click', ()=>{
+        if(currentOptions.length >= MAX_OPTIONS) return alert('Maximum '+MAX_OPTIONS+' options allowed');
+        currentOptions.push({ id: uid(), text: '' });
+        currentCorrect = currentCorrect ?? 0;
+        renderOptions();
+      });
+
+      resetFormBtn.addEventListener('click', resetForm);
+
+      autoFillBtn.addEventListener('click', ()=>{
+        currentOptions = [ {id:uid(), text:'Option A'}, {id:uid(), text:'Option B'}, {id:uid(), text:'Option C'} ];
+        currentCorrect = 0; renderOptions(); renderPreview();
+      });
+
+      saveQuestionBtn.addEventListener('click', ()=>{
+        if(!data.exam) return alert('Create exam name first');
+        if(!subjectSelect.value) return alert('Please select a subject');
+        if(!questionText.value.trim()) return alert('Enter question text');
+        if(currentOptions.length < 2) return alert('Add at least 2 options');
+        if(currentCorrect === null) return alert('Mark correct option');
+
+        if(data.questions.length >= MAX_Q && !editingQuestionId){
+          return alert('Maximum questions reached ('+MAX_Q+')');
+        }
+
+        const qobj = {
+          id: editingQuestionId || uid(),
+          subjectId: subjectSelect.value,
+          text: questionText.value.trim(),
+          options: currentOptions.map(o=>({ id:o.id, text:o.text || '' })),
+          correctIndex: parseInt(currentCorrect,10)
+        };
+
+        for(let i=0;i<qobj.options.length;i++){
+          if(!qobj.options[i].text || !qobj.options[i].text.trim()) return alert('Please enter text for option #' + (i+1));
+        }
+
+        if(editingQuestionId){
+          const idx = data.questions.findIndex(q=>q.id===editingQuestionId);
+          if(idx>-1) data.questions[idx] = qobj;
+          editingQuestionId = null;
+        } else {
+          data.questions.push(qobj);
+        }
+
+        data.settings = { examTimeMinutes: parseInt(examTimeInp.value||60,10), allowReattempts: allowReattemptsSel.value === 'true' };
+        saveData(data);
+        resetForm();
+      });
+
+      saveAllBtn.addEventListener('click', ()=>{ data.settings = { examTimeMinutes: parseInt(examTimeInp.value||60,10), allowReattempts: allowReattemptsSel.value === 'true' }; saveData(data); alert('Saved to localStorage.'); });
+
+      clearAllBtn.addEventListener('click', ()=>{
+        if(!confirm('Clear all MCQ data from localStorage? This cannot be undone.')) return;
+        localStorage.removeItem(LS_KEY);
+        data = loadData();
+        saveData(data);
+      });
+
+      newCategoryBtn.addEventListener('click', ()=>{ document.getElementById('newCategoryName').value=''; new bootstrap.Modal(document.getElementById('categoryModal')).show(); });
+
+      document.getElementById('saveCategoryBtn').addEventListener('click', ()=>{
+        const name = document.getElementById('newCategoryName').value.trim();
+        if(!name) return alert('Enter subject name');
+        if(data.subjects.some(s=>s.name.toLowerCase()===name.toLowerCase())) return alert('Subject already exists');
+        data.subjects.push({ id: uid(), name });
+        saveData(data);
+        bootstrap.Modal.getInstance(document.getElementById('categoryModal')).hide();
+      });
+
+      exportBtn.addEventListener('click', ()=>{
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'mcq_portal_data.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      });
+
+      importBtn.addEventListener('click', ()=>{ document.getElementById('importJson').value=''; new bootstrap.Modal(document.getElementById('importModal')).show(); });
+      document.getElementById('doImportBtn').addEventListener('click', ()=>{
+        try{ const parsed = JSON.parse(document.getElementById('importJson').value); parsed.exam = parsed.exam || null; parsed.subjects = parsed.subjects || []; parsed.questions = parsed.questions || []; parsed.settings = parsed.settings || { examTimeMinutes:60, allowReattempts:true }; data = parsed; saveData(data); bootstrap.Modal.getInstance(document.getElementById('importModal')).hide(); alert('Imported successfully'); }catch(e){ alert('Invalid JSON: ' + e.message); }
+      });
+
+      viewEditBtn.addEventListener('click', ()=>{ document.getElementById('questionsList').scrollIntoView({ behavior:'smooth' }); });
+
+      filterSubject.addEventListener('change', ()=>{ renderQuestionList(); });
+    }
+
+    function resetForm(){
+      questionText.value = '';
+      currentOptions = [ { id: uid(), text: '' }, { id: uid(), text: '' } ];
+      currentCorrect = null;
+      editingQuestionId = null;
+      renderOptions(); renderPreview(); subjectSelect.selectedIndex = 0;
+    }
+
+    function renderOptions(){
+      optionsList.innerHTML = '';
+      currentOptions.forEach((opt, idx)=>{
+        const div = document.createElement('div'); div.className='option-input mb-2';
+        div.innerHTML = `
+          <div style="width:28px;"><input name="correctOpt" class="form-check-input" type="radio" ${currentCorrect==idx ? 'checked' : ''} data-idx="${idx}"></div>
+          <input data-id="${opt.id}" data-idx="${idx}" class="form-control form-control-sm option-text" placeholder="Option ${idx+1}" value="${escapeHtml(opt.text||'')}">
+          <div class="option-actions">
+            <button class="btn btn-sm btn-outline-secondary up-opt" data-idx="${idx}" title="Move up"><i class="bi bi-arrow-up"></i></button>
+            <button class="btn btn-sm btn-outline-secondary down-opt" data-idx="${idx}" title="Move down"><i class="bi bi-arrow-down"></i></button>
+            <button class="btn btn-sm btn-outline-danger remove-opt" data-idx="${idx}" title="Remove option"><i class="bi bi-x"></i></button>
+          </div>
+        `;
+        optionsList.appendChild(div);
+      });
+
+      // bindings
+      optionsList.querySelectorAll('.option-text').forEach(el=>{ el.addEventListener('input', (ev)=>{ const idx = parseInt(el.dataset.idx,10); currentOptions[idx].text = el.value; renderPreview(); }); });
+      optionsList.querySelectorAll('.form-check-input').forEach(rb=>{ rb.addEventListener('change', ()=>{ currentCorrect = parseInt(rb.dataset.idx,10); renderPreview(); }); });
+      optionsList.querySelectorAll('.remove-opt').forEach(btn=>{ btn.addEventListener('click', ()=>{ const idx = parseInt(btn.dataset.idx,10); currentOptions.splice(idx,1); if(currentOptions.length===0) currentOptions.push({ id:uid(), text:''}); if(currentCorrect!==null){ if(currentCorrect >= currentOptions.length) currentCorrect = currentOptions.length-1; } renderOptions(); renderPreview(); }); });
+      optionsList.querySelectorAll('.up-opt').forEach(btn=>{ btn.addEventListener('click', ()=>{ const idx = parseInt(btn.dataset.idx,10); if(idx===0) return; [currentOptions[idx-1], currentOptions[idx]] = [currentOptions[idx], currentOptions[idx-1]]; if(currentCorrect===idx) currentCorrect=idx-1; else if(currentCorrect===idx-1) currentCorrect=idx; renderOptions(); renderPreview(); }); });
+      optionsList.querySelectorAll('.down-opt').forEach(btn=>{ btn.addEventListener('click', ()=>{ const idx = parseInt(btn.dataset.idx,10); if(idx===currentOptions.length-1) return; [currentOptions[idx+1], currentOptions[idx]] = [currentOptions[idx], currentOptions[idx+1]]; if(currentCorrect===idx) currentCorrect=idx+1; else if(currentCorrect===idx+1) currentCorrect=idx; renderOptions(); renderPreview(); }); });
+    }
+
+    function renderAll(){
+      data = loadData();
+
+      // exam display
+      examNameDisplay.textContent = data.exam?.name ? `Exam: ${data.exam.name}` : '';
+
+      // subject selects
+      subjectSelect.innerHTML = '<option value="">-- Select subject --</option>';
+      filterSubject.innerHTML = '';
+
+      // add an "All subjects" option to filter
+      const allOpt = document.createElement('option'); allOpt.value = ''; allOpt.textContent = 'All subjects'; filterSubject.appendChild(allOpt);
+
+      data.subjects.forEach(s=>{
+        const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; subjectSelect.appendChild(o);
+        const f = document.createElement('option'); f.value = s.id; f.textContent = s.name; filterSubject.appendChild(f);
+      });
+
+      // category pills with counts
+      categoryWrap.innerHTML = '';
+      data.subjects.forEach(s=>{
+        const span = document.createElement('span'); span.className='badge bg-light text-dark p-2 category-pill d-inline-flex align-items-center me-2 mb-2';
+        span.innerHTML = `<div class="d-flex align-items-center gap-2"><strong>${escapeHtml(s.name)}</strong><div class="ms-2 small-muted">(${data.questions.filter(q=>q.subjectId===s.id).length})</div><div class="ms-3"><button class="btn btn-sm btn-outline-secondary edit-cat" data-id="${s.id}"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-outline-danger delete-cat" data-id="${s.id}"><i class="bi bi-trash"></i></button></div></div>`;
+        categoryWrap.appendChild(span);
+      });
+      categoryWrap.querySelectorAll('.edit-cat').forEach(btn=>{ btn.addEventListener('click', ()=>{ const id = btn.dataset.id; const subj = data.subjects.find(s=>s.id===id); const name = prompt('Edit subject name', subj?.name || ''); if(name && name.trim()){ data.subjects = data.subjects.map(s=> s.id===id?{...s, name:name.trim()}:s); saveData(data); } }); });
+      categoryWrap.querySelectorAll('.delete-cat').forEach(btn=>{ btn.addEventListener('click', ()=>{ const id = btn.dataset.id; if(confirm('Delete subject and its questions?')){ data.subjects = data.subjects.filter(s=>s.id!==id); data.questions = data.questions.filter(q=>q.subjectId!==id); saveData(data); } }); });
+
+      renderQuestionList();
+
+      createdCount.textContent = data.questions.length;
+      createdCountBig.textContent = data.questions.length;
+      if(data.questions.length>0){ previewCountWrap.style.display='block'; viewEditBtn.style.display='inline-block'; } else { previewCountWrap.style.display='none'; viewEditBtn.style.display='none'; }
+
+      renderPreview();
+    }
+
+    function renderQuestionList(){
+      questionsList.innerHTML = '';
+      const filter = filterSubject.value;
+      const list = data.questions.filter(q=> !filter || q.subjectId===filter );
+      if(list.length===0){ questionsList.innerHTML = '<div class="small text-muted">No questions created yet for this subject.</div>'; return; }
+
+      list.forEach(q=>{
+        const li = document.createElement('div'); li.className='list-group-item d-flex justify-content-between align-items-start';
+        li.innerHTML = `<div><div class="fw-bold">${escapeHtml(truncate(q.text,120))}</div><div class="small-muted">${escapeHtml(getSubjectName(q.subjectId))} • Options: ${q.options.length}</div></div>
+          <div class="btn-group">
+            <button class="btn btn-sm btn-outline-secondary edit-q" data-id="${q.id}"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger del-q" data-id="${q.id}"><i class="bi bi-trash"></i></button>
+          </div>`;
+        questionsList.appendChild(li);
+      });
+
+      questionsList.querySelectorAll('.edit-q').forEach(btn=>{ btn.addEventListener('click', ()=>{ openEditModal(btn.dataset.id); }); });
+      questionsList.querySelectorAll('.del-q').forEach(btn=>{ btn.addEventListener('click', ()=>{ if(confirm('Delete this question?')){ data.questions = data.questions.filter(q=>q.id!==btn.dataset.id); saveData(data); } }); });
+    }
+
+    function getSubjectName(id){ const s = data.subjects.find(x=>x.id===id); return s? s.name: 'Unknown'; }
+    function truncate(s,n){ if(!s) return ''; return s.length>n? s.slice(0,n-1)+'…':s; }
+
+    function renderPreview(){
+      let q = null;
+      if(questionText.value.trim() || currentOptions.length>0){ q = { text: questionText.value || '(preview question)', options: currentOptions.map(o=>({ text:o.text||'(option)' })), subject: subjectSelect.options[subjectSelect.selectedIndex]?.text || 'General' };
+      } else if(data.questions.length>0){ const last = data.questions[data.questions.length-1]; q = { text: last.text, options:last.options, subject: getSubjectName(last.subjectId) } }
+      if(!q){ previewArea.innerHTML = `<div class="text-muted">No question yet — start typing to preview live.</div>`; return; }
+
+      let html = `<div class="small-muted mb-1">${escapeHtml(q.subject)}</div>`;
+      html += `<div class="fw-semibold mb-2">${escapeHtml(q.text)}</div>`;
+      html += '<div class="list-group">';
+      q.options.forEach((opt, idx)=>{ html += `<label class="list-group-item d-flex align-items-center" style="cursor:default;"><div style="width:26px;"><input disabled type="radio"></div><div>${escapeHtml(opt.text)}</div></label>`; });
+      html += '</div>';
+      previewArea.innerHTML = html;
+    }
+
+    function openEditModal(qid){
+      const q = data.questions.find(x=>x.id===qid);
+      if(!q) return;
+      const editQuestionText = document.getElementById('editQuestionText');
+      const editOptionsWrap = document.getElementById('editOptionsWrap');
+      const editSubjectSel = document.getElementById('editSubject');
+      editSubjectSel.innerHTML = '';
+      data.subjects.forEach(s=>{ const o=document.createElement('option'); o.value=s.id; o.textContent=s.name; editSubjectSel.appendChild(o); });
+      editSubjectSel.value = q.subjectId;
+      editQuestionText.value = q.text;
+      editOptionsWrap.innerHTML = '';
+      q.options.forEach((opt, idx)=>{
+        const div = document.createElement('div'); div.className='mb-2 d-flex gap-2 align-items-center';
+        div.innerHTML = `
+          <div style="width:28px;"><input name="editCorrect" type="radio" class="form-check-input" data-idx="${idx}" ${q.correctIndex===idx? 'checked':''}></div>
+          <input class="form-control edit-opt-text" data-idx="${idx}" value="${escapeHtml(opt.text)}">
+        `;
+        editOptionsWrap.appendChild(div);
+      });
+
+      document.getElementById('deleteQuestionBtn').onclick = ()=>{ if(confirm('Delete this question?')){ data.questions = data.questions.filter(x=>x.id!==qid); saveData(data); editModalInstance.hide(); } };
+
+      document.getElementById('saveEditBtn').onclick = ()=>{
+        const updatedText = editQuestionText.value.trim();
+        const updatedSubject = editSubjectSel.value;
+        const optTexts = Array.from(editOptionsWrap.querySelectorAll('.edit-opt-text')).map(el=>el.value.trim());
+        let correctIdx = null; editOptionsWrap.querySelectorAll('input[name="editCorrect"]').forEach(r=>{ if(r.checked) correctIdx = parseInt(r.dataset.idx,10); });
+        if(!updatedText) return alert('Question text required');
+        if(optTexts.length<2) return alert('At least 2 options required');
+        if(optTexts.some(t=>!t)) return alert('All options must have text');
+        if(correctIdx===null) return alert('Select correct option');
+        const targetIdx = data.questions.findIndex(x=>x.id===qid);
+        if(targetIdx>-1){
+          data.questions[targetIdx] = { ...data.questions[targetIdx], subjectId: updatedSubject, text: updatedText, options: optTexts.map((t,i)=>({ id: data.questions[targetIdx].options[i]?.id || uid(), text: t })), correctIndex: correctIdx };
+          saveData(data); editModalInstance.hide();
+        }
+      };
+
+      editModalInstance.show();
+    }
+
+    function escapeHtml(s){ return (s+'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    // initial defaults
+    if(!data.subjects.length){ data.subjects.push({ id: uid(), name: 'General' }); saveData(data); }
+    resetForm(); renderAll();
+
+    // keep preview updated
+    questionText.addEventListener('input', renderPreview);
+    examTimeInp.addEventListener('change', ()=>{ data.settings = { ...data.settings, examTimeMinutes: parseInt(examTimeInp.value||60,10) }; saveData(data); });
+    allowReattemptsSel.addEventListener('change', ()=>{ data.settings = { ...data.settings, allowReattempts: allowReattemptsSel.value === 'true' }; saveData(data); });
+
+  </script>
+</body>
+</html>

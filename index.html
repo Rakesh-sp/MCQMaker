@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MCQ Maker Portal — Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+
+  <style>
+   
+  </style>
+</head>
+<body>
+
+<!-- Top Appbar -->
+<div class="appbar px-3">
+  <div class="d-flex w-100 align-items-center">
+    <div class="me-auto d-flex align-items-center gap-2">
+      <span class="brand">MCQ Maker</span>
+      <span class="small text-muted d-none d-md-inline">Admin Dashboard</span>
+    </div>
+    <div class="d-flex gap-3 align-items-center small text-muted">
+      <div class="stat-chip">
+        <i class="bi bi-collection"></i>
+        Exams: <span id="examCount">0</span>
+      </div>
+      <div class="stat-chip">
+        <i class="bi bi-list-check"></i>
+        Questions: <span id="qCount">0</span>
+      </div>
+      <button class="btn btn-sm btn-outline-primary" id="previewExamBtn">
+        <i class="bi bi-eye me-1"></i>Preview Active Exam
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- <div class="hero-start-section d-flex align-items-center justify-content-center" id="heroSection">
+  <div class="hero-card text-center p-4 shadow-lg">
+    <button class="btn btn-lg btn-primary px-4 shadow-sm hero-start-btn" id="showExamSectionBtn">
+      <i class="bi bi-plus-circle me-2"></i>Create new exam
+    </button>
+  </div>
+</div> -->
+
+
+
+<div class="container-fluid p-4">
+  <!-- MAIN SECTION (hidden initially) -->
+  <div id="mainSection" class="row g-3 align-items-stretch">
+    <!-- Exam setup column -->
+    <div class="col-lg-4 d-flex left_part">
+      <div class="card h-100 w-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3 header_left_card">
+            <div>
+              <div class="text-uppercase small fw-semibold">Active exam</div>
+              <h4 id="examNamePreview" class="mt-1 sub_heading mb-0">No active exam</h4>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary create-new-btn" id="openCreateExamBtn">
+              <i class="bi bi-clipboard-plus me-1"></i>Create New
+            </button>
+          </div>
+
+          <!-- Exam list -->
+          <div class="mb-3">
+            <label class="form-label mb-1 fw-semibold">Your exams</label>
+            <div id="examsList" class="small">
+              <div class="text-muted">No exams yet. Create one above.</div>
+            </div>
+          </div>
+
+          <!-- Subjects -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Your subjects</label>
+            <div class="d-flex gap-2">
+              <input id="subjectInput" class="form-control" placeholder="Add subject (e.g., Maths)">
+              <button class="btn btn-outline-primary btn-sm d-flex align-items-center" id="addSubject">
+                <span>Add</span>
+              </button>
+            </div>
+            <div class="mt-2" id="subjectsWrap">
+              <div class="small text-muted">No active exam.</div>
+            </div>
+          </div>
+
+          <!-- Exam settings -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Exam time (minutes)</label>
+            <input id="examTimeInput" type="number" class="form-control" min="1" placeholder="e.g., 60">
+          </div>
+
+          <div class="mb-3 form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="allowReattempts">
+            <label class="form-check-label small" for="allowReattempts">Allow reattempts</label>
+          </div>
+
+          <div class="d-grid gap-2 mb-3">
+            <button class="btn btn-success btn-sm applyExamSettings" id="applyExamSettings">
+              <i class="bi bi-save2 me-1"></i>Apply settings
+            </button>
+            <button class="btn btn-outline-secondary btn-sm d-none" id="exportJSON">
+              <i class="bi bi-download me-1"></i>Export active exam JSON
+            </button>
+            <button class="btn btn-outline-secondary btn-sm d-none" id="importJSON">
+              <i class="bi bi-upload me-1"></i>Import exam JSON
+            </button>
+            <input type="file" id="importFile" accept="application/json" class="d-none" />
+            <button class="btn btn-outline-danger btn-sm" id="clearAll">
+              <i class="bi bi-trash3 me-1"></i>Clear all exams
+            </button>
+          </div>
+
+          <hr>
+
+          <div class="mb-1 small text-muted fw-semibold text-uppercase tips">Quick tips</div>
+          <ul class="small text-muted mb-0 ps-3 tips_note">
+            <li>Create an exam (OSSTET, OTET, LTR, etc.).</li>
+            <li>Select the exam, then add subjects &amp; questions.</li>
+            <li>Each exam is stored separately in localStorage.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Question form column -->
+    <div class="col-xl-5 d-flex">
+      <div class="card h-100 w-100">
+        <div class="card-body">
+          <h5 class="card-title mb-3 d-flex align-items-center gap-2">
+            <span>Create / Edit Question</span>
+            <span class="badge bg-light text-muted border Active_exam_badge">Active exam</span>
+          </h5>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Subject for this question</label>
+            <select id="subjectSelect" class="form-select form-select-sm">
+              <option value="">-- select subject --</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Question text</label>
+            <textarea id="questionInput" class="form-control" rows="3" placeholder="Type the question here..."></textarea>
+          </div>
+
+          <div class="mb-1 d-flex justify-content-between align-items-center">
+            <label class="form-label mb-0 small fw-semibold">Options</label>
+            <div class="small text-muted check_text"> <i class="bi bi-check"></i> Mark correct option using the radio</div>
+          </div>
+
+          <div id="optionsList" class="mb-2">
+            <!-- dynamic options -->
+          </div>
+
+          <div class="d-flex gap-2 mb-3 option_button">
+            <button class="btn btn-outline-secondary btn-sm" id="addOption">
+              <i class="bi bi-plus-lg me-1"></i>Add option
+            </button>
+            <button class="btn btn-outline-danger btn-sm" id="resetOptions">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Reset options
+            </button>
+          </div>
+
+<div class="save_notes">
+<p class="text-center">
+  Save your current question or continue creating new ones effortlessly. 
+  Use the buttons below to save, update, or quickly add another question.
+</p>
+</div>
+
+          <div class="d-flex flex-wrap gap-2 save_buttons">
+            <button class="btn btn-primary btn-sm saveQuestion" id="saveQuestion">
+              <i class="bi bi-save2 me-1"></i>Save Question
+            </button>
+            <button class="btn btn-outline-secondary btn-sm saveAndNew" id="saveAndNew">
+              Save &amp; New
+            </button>
+            <button class="btn btn-outline-dark btn-sm d-none" id="previewQuestionBtn">
+              <i class="bi bi-eye me-1"></i>Preview Question
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview column -->
+    <div class="col-xl-3 d-flex">
+      <div class="card h-100 w-100">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Preview / Exam Summary</h5>
+
+          <div id="previewArea" class="preview-area mb-3">
+            <div class="small text-muted">Question preview will appear here.</div>
+          </div>
+
+          <div class="mb-3 small">
+            <div class="mb-1 text-muted">
+              Active exam: <span id="activeExamNameLabel" class="fw-semibold">No active exam</span>
+            </div>
+            <div class="mb-2 text-muted">
+              Total questions in this exam: <span id="activeExamQCount" class="fw-semibold">0</span>
+            </div>
+            <button class="btn btn-primary btn-sm viewExamQuestionsBtn" id="viewExamQuestionsBtn" disabled>
+              <i class="bi bi-list-check me-1"></i>View &amp; Edit Questions
+            </button>
+          </div>
+
+          <div class="d-flex gap-2 d-none">
+            <button class="btn btn-outline-primary btn-sm" id="randomizeBtn">Randomize Options (active exam)</button>
+            <button class="btn btn-outline-secondary btn-sm" id="validateBtn">Validate Questions (active exam)</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Custom App Modal (info/success/error) -->
+<div class="modal fade" id="appModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content app-modal-content app-modal-info" id="appModalContent">
+      <div class="modal-header app-modal-header">
+        <div class="d-flex align-items-center">
+          <span class="app-modal-icon me-2" id="appModalIcon">
+            <i class="bi bi-info-circle"></i>
+          </span>
+          <h6 class="modal-title mb-0" id="appModalTitle">Message</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body app-modal-body">
+        <p class="mb-0 small text-muted" id="appModalBody">Content here</p>
+      </div>
+      <div class="modal-footer app-modal-footer">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content app-modal-content app-modal-error" id="confirmModalContent">
+      <div class="modal-header app-modal-header">
+        <div class="d-flex align-items-center">
+          <span class="app-modal-icon me-2">
+            <i class="bi bi-exclamation-triangle"></i>
+          </span>
+          <h6 class="modal-title mb-0" id="confirmModalTitle">Are you sure?</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body app-modal-body">
+        <p class="mb-0 small text-muted" id="confirmModalBody">This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer app-modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirmYesBtn">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Questions Modal (for viewing/editing exam questions) -->
+<div class="modal fade" id="questionsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content app-modal-content app-modal-info">
+      <div class="modal-header app-modal-header">
+        <div class="d-flex align-items-center">
+          <span class="app-modal-icon me-2">
+            <i class="bi bi-list-check"></i>
+          </span>
+          <h6 class="modal-title mb-0" id="questionsModalTitle">Exam Questions</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body app-modal-body">
+        <div id="questionsModalList" class="small">
+          <!-- questions will be rendered here -->
+        </div>
+      </div>
+      <div class="modal-footer app-modal-footer">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Exam Modal -->
+<div class="modal fade" id="createExamModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content app-modal-content app-modal-info">
+      <div class="modal-header app-modal-header">
+        <div class="d-flex align-items-center">
+          <span class="app-modal-icon me-2">
+            <i class="bi bi-clipboard-plus"></i>
+          </span>
+          <h6 class="modal-title mb-0">Create new exam</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body app-modal-body">
+        <div class="input-group">
+          <input id="examNameInput" class="form-control" placeholder="Exam name (e.g. OSSTET)">
+          <button class="btn btn-primary" id="saveExamName">Create</button>
+        </div>
+      </div>
+      <div class="modal-footer app-modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="custom.js"></script>
+
+
+</body>
+</html>
